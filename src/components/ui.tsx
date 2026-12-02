@@ -63,7 +63,7 @@ export function Screen({
   return (
     <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={[padded && styles.padded, center && styles.center]}
+        contentContainerStyle={[styles.content, padded && styles.padded, center && styles.center]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (
@@ -377,6 +377,9 @@ export function BulletList({ items, style }: { items: string[]; style?: object }
 
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
+  // iPad: Inhalt höchstens so breit wie ein großes Handy quer, mittig.
+  // Auf dem iPhone (schmaler) ändert das nichts.
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   padded: { padding: 12 },
   center: { flexGrow: 1, justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 24 },
