@@ -1,5 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -22,7 +22,7 @@ import {
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { at, dateOnly, formatDate, formatHM, formatTime, Time, timeOf, today } from '../lib/dates';
-import { peek } from '../lib/handoff';
+import { peek, put } from '../lib/handoff';
 import { openRoute } from '../lib/maps';
 import {
   dayString,
@@ -155,6 +155,24 @@ export default function RequestFormScreen() {
       setError(errorMessage(e));
     }
   }, [existing]);
+
+  // Neue Anfrage ohne Wunsch-Dolmetscher: Hinweis mit Link zum Eintragen
+  // ("Meine Dolmetscher" steht sonst nur im Profil-Menü). Beim Zurückkommen
+  // aus dem Formular neu prüfen, dann verschwindet der Hinweis.
+  const [noWishInterpreter, setNoWishInterpreter] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (existing) return;
+      api
+        .getJsonList('/me/interpreters')
+        .then((list) => setNoWishInterpreter(list.length === 0))
+        .catch(() => {}); // nur ein Hinweis: Fehler nicht anzeigen
+    }, [existing]),
+  );
+  const addWishInterpreter = () => {
+    put('interpreter', undefined);
+    router.push('/interpreters/form');
+  };
 
   useEffect(() => {
     if (params.id && !existing) {
@@ -519,6 +537,20 @@ export default function RequestFormScreen() {
 
         {/* Kurze Erklärung in einfacher Sprache, solange man eingeben kann. */}
         {editable && <InfoNote>{(arrange ? infoArrange(purpose) : INFO_FIXED).join(' ')}</InfoNote>}
+        {!existing && noWishInterpreter && (
+          <InfoNote>
+            Wunsch-Dolmetscher?{' '}
+            <Text
+              onPress={addWishInterpreter}
+              accessibilityRole="link"
+              accessibilityHint="Öffnet das Formular für einen neuen Wunsch-Dolmetscher."
+              style={{ color: colors.primary, fontWeight: '600', textDecorationLine: 'underline' }}
+            >
+              Hier eintragen.
+            </Text>{' '}
+            Dann bekommen Ihre Wunsch-Dolmetscher Ihre Anfragen direkt per E-Mail.
+          </InfoNote>
+        )}
 
         {/* Grund und vor Ort / per Video in einer Zeile. */}
         <View style={s.row}>
